@@ -1,0 +1,7 @@
+subnet_name,CIDR,AZ,tier,usable_hosts,purpose
+public-a,10.0.0.0/24,AZ-A,public,251,Internet-facing resources
+public-b,10.0.1.0/24,AZ-B,public,251,Internet-facing resources
+app-a,10.0.10.0/24,AZ-A,application,251,Backend application servers
+app-b,10.0.11.0/24,AZ-B,application,251,Backend application servers
+db-a,10.0.20.0/24,AZ-A,database,251,Private database resources
+db-b,10.0.21.0/24,AZ-B,database,251,Private database resources

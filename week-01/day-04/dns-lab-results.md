@@ -1,89 +1,121 @@
 # DNS Lab Results — Kali Linux
 
-These notes summarize the terminal capture from the Day 4 DNS exercises. Results are
-observations from the captured session and can change over time.
+These results are transcribed from the supplied terminal session. DNS answers and TTLs are
+time-sensitive observations and may change.
 
 ## 1. A-record lookups
 
 All ten A-record queries returned `NOERROR`.
 
-| Domain | IPv4 address(es) observed |
-|---|---|
-| `example.com` | `104.20.23.154`, `172.66.147.243` |
-| `google.com` | `142.251.220.78` |
-| `github.com` | `135.235.149.144` |
-| `amazon.com` | `98.87.170.74`, `98.82.161.185`, `98.87.170.71` |
-| `cloudflare.com` | `104.16.132.229`, `104.16.133.229` |
-| `wikipedia.org` | `103.102.166.224` |
-| `microsoft.com` | `150.171.109.130` |
-| `netflix.com` | `207.45.73.1`, `207.45.72.1` |
-| `mozilla.org` | `35.190.14.201` |
-| `iana.org` | `192.0.43.8` |
+| Domain           | IPv4 address(es) observed                       | TTL observed (seconds) |
+| ---------------- | ----------------------------------------------- | ---------------------: |
+| `example.com`    | `104.20.23.154`, `172.66.147.243`               |                     55 |
+| `google.com`     | `142.251.220.78`                                |                    249 |
+| `github.com`     | `135.235.149.144`                               |                     46 |
+| `amazon.com`     | `98.87.170.74`, `98.82.161.185`, `98.87.170.71` |                    733 |
+| `cloudflare.com` | `104.16.132.229`, `104.16.133.229`              |                    218 |
+| `wikipedia.org`  | `103.102.166.224`                               |                      7 |
+| `microsoft.com`  | `150.171.109.130`                               |                   1669 |
+| `netflix.com`    | `207.45.73.1`, `207.45.72.1`                    |                     23 |
+| `mozilla.org`    | `35.190.14.201`                                 |                    381 |
+| `iana.org`       | `192.0.43.8`                                    |                   1072 |
 
-These are time-specific observations, not permanent mappings.
+## 2. Record-type queries
 
-## 2. Other record types queried
+### MX — `example.com`
 
-- `dig example.com MX` returned `0 .`. This is a Null MX record, indicating that
-  `example.com` does not accept email.
-- `dig example.com NS` returned `elliott.ns.cloudflare.com` and
-  `hera.ns.cloudflare.com`.
-- `dig example.com TXT` returned a verification-style token and `v=spf1 -all`.
-  The SPF value indicates that the domain's policy authorizes no senders.
-- `dig www.github.com CNAME` returned `github.com` as the canonical target.
+```text
+example.com. 300 IN MX 0 .
+```
 
-The capture does not show NS and MX queries for all ten domains; only the records listed
-above were queried for these types.
+This is a Null MX record, indicating that `example.com` does not accept email.
+
+### NS — `example.com`
+
+```text
+example.com. 86400 IN NS elliott.ns.cloudflare.com.
+example.com. 86400 IN NS hera.ns.cloudflare.com.
+```
+
+### TXT — `example.com`
+
+The query returned a verification-style token and:
+
+```text
+example.com. 300 IN TXT "v=spf1 -all"
+```
+
+The SPF policy `-all` indicates that the domain authorizes no senders.
+
+### CNAME — `www.github.com`
+
+```text
+www.github.com. 2287 IN CNAME github.com.
+```
+
+This shows `www.github.com` as an alias of `github.com`.
 
 ## 3. DNS trace
 
-`dig +trace example.com` and `dig +trace google.com` both completed.
+Both `dig +trace example.com` and `dig +trace google.com` completed.
 
-The trace demonstrated the delegation path:
+The trace demonstrated the DNS delegation path:
 
-1. Root DNS servers provided the `.com` nameservers.
-2. The `.com` TLD nameservers provided the domain's authoritative nameservers.
-3. The authoritative nameserver returned the final A-record answer.
+1. Root DNS servers returned the `.com` TLD nameservers.
+2. The `.com` nameservers returned the domain's authoritative nameservers.
+3. An authoritative nameserver returned the final A-record answer.
 
-For `example.com`, the trace showed Cloudflare authoritative nameservers and returned
-`104.20.23.154` and `172.66.147.243`.
+For `example.com`, the trace showed `hera.ns.cloudflare.com` and
+`elliott.ns.cloudflare.com`, and returned `104.20.23.154` and `172.66.147.243`.
 
-For `google.com`, the trace showed `ns1.google.com` through `ns4.google.com` as
-authoritative nameservers and returned `142.250.207.206` from `ns2.google.com` in that
-trace. This differs from the earlier recursive lookup result; DNS answers can vary by
-time, resolver, and location.
+For `google.com`, the trace showed `ns1.google.com` through `ns4.google.com`; `ns2.google.com`
+returned `142.250.207.206` in that trace. This differs from the earlier recursive lookup
+(`142.251.220.78`). DNS answers can vary by resolver, location, and time.
 
 ## 4. Resolver configuration
 
-The captured `dig` responses identified the recursive resolver as
-`10.27.135.159#53`.
+The `dig` responses identified the responding recursive resolver as:
+
+```text
+10.27.135.159#53
+```
 
 `/etc/resolv.conf` and NetworkManager showed:
 
 ```text
-IPv4 DNS: 10.27.135.159
-IPv6 DNS: fd17:625c:f037:2::3
+# Generated by NetworkManager
+nameserver 10.27.135.159
+nameserver fd17:625c:f037:2::3
 ```
 
-The `resolvectl status` command was not available. Attempting to install
-`systemd-resolved` failed because the package had no installation candidate in the
-configured repositories. `nmcli dev show | grep DNS` was used as an alternative.
+The configured DNS servers were:
 
-The Kali VM network details captured were:
+- IPv4: `10.27.135.159`
+- IPv6: `fd17:625c:f037:2::3`
+
+`resolvectl status` was unavailable because the `resolvectl` command was not installed.
+Installing `systemd-resolved` was not possible from the configured package repositories
+because there was no installation candidate. `nmcli dev show | grep DNS` confirmed the
+NetworkManager DNS entries.
+
+## 5. Kali network configuration
+
+Captured from `ip addr` and `ip route`:
 
 ```text
+Interface: eth0
 IPv4 address: 10.0.2.15/24
 Default gateway: 10.0.2.2
-Interface: eth0
+IPv4 network: 10.0.2.0/24
 ```
 
-## 5. Remaining work
+## 6. What this lab demonstrated
 
-- [ ] Query NS and MX records for the remaining domains if the lab requires all ten.
-- [ ] Complete the Route 53 private hosted zone exercise.
-- [ ] Verify that the second EC2 instance can resolve the private application name.
-- [ ] Perform and document a TTL/cache observation.
-- [ ] Add screenshots to `screenshots/`.
+- Successful A-record resolution for ten domains.
+- MX, NS, TXT, and CNAME lookups.
+- DNS hierarchy and delegation using `dig +trace`.
+- Identification of the configured recursive resolver.
+- TTL values in DNS answers and the fact that TTLs differ between records.
 
-Do not claim the AWS private-zone or TTL exercises are complete until they have been
-performed and the results recorded.
+The captured session does not show a before/after cache-expiry experiment. If one was performed
+separately, add its commands and observed TTL change here.

@@ -2,22 +2,6 @@
 
 This folder contains the Day 5 learning artifacts for the Week 1 AWS foundations project.
 
-## Contents
-
-```text
-day-05/
-├── README.md
-├── iam-rules-i-follow.md
-├── interview-questions.md
-├── flashcards.md
-├── evidence/
-│   └── README.md
-└── policies/
-    ├── s3-read-one-bucket.json
-    ├── ec2-tagged-start-stop.json
-    └── deny-without-mfa.json
-```
-
 ## Policy 1: `s3-read-one-bucket.json`
 
 - `Version`: Uses the current IAM policy language version.

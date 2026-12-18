@@ -1,0 +1,14 @@
+# AWS credentials and local secrets
+.aws/
+**/credentials
+**/config
+.env
+.env.*
+*.pem
+*.key
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
